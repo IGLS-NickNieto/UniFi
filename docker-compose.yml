@@ -1,0 +1,84 @@
+services:
+  unifi-controller:
+    image: linuxserver/unifi-controller:latest
+    container_name: unifi-controller
+    restart: unless-stopped
+    networks:
+      - unifi-net
+    ports:
+      - "3478:3478/udp"      # STUN port
+      - "10001:10001/udp"    # Device discovery
+      - "8080:8080"          # HTTP portal redirect
+      - "8443:8443"          # HTTPS GUI/API
+      - "1900:1900/udp"      # UPnP discovery
+      - "6789:6789"          # Throughput measurement
+    environment:
+      PUID: "${PUID:-1000}"
+      PGID: "${PGID:-1000}"
+      TZ: "${TZ:-UTC}"
+      MEM_LIMIT: "${MEM_LIMIT:-1024}"
+      MEM_STARTUP: "${MEM_STARTUP:-1024}"
+    volumes:
+      - unifi-data:/config
+    healthcheck:
+      test: ["CMD", "curl", "-f", "-m", "5", "http://localhost:8080/status"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+    labels:
+      com.centurylinklabs.watchtower: "true"
+
+  unifi-backup:
+    image: linuxserver/unifi-controller:latest
+    container_name: unifi-backup
+    restart: unless-stopped
+    networks:
+      - unifi-net
+    depends_on:
+      - unifi-controller
+    environment:
+      PUID: "${PUID:-1000}"
+      PGID: "${PGID:-1000}"
+      TZ: "${TZ:-UTC}"
+      AWS_S3_BUCKET: "${AWS_S3_BUCKET:-}"
+      AWS_REGION: "${AWS_REGION:-us-east-1}"
+      AWS_ACCESS_KEY_ID: "${AWS_ACCESS_KEY_ID:-}"
+      AWS_SECRET_ACCESS_KEY: "${AWS_SECRET_ACCESS_KEY:-}"
+      B2_BUCKET: "${B2_BUCKET:-}"
+      B2_KEY_ID: "${B2_KEY_ID:-}"
+      B2_APPLICATION_KEY: "${B2_APPLICATION_KEY:-}"
+    volumes:
+      - unifi-data:/config:ro
+      - ./backups:/backups
+      - ./scripts:/scripts:ro
+    entrypoint: /bin/sh
+    command: -c "while true; do /scripts/backup.sh; sleep 86400; done"
+    labels:
+      com.centurylinklabs.watchtower: "false"
+
+  watchtower:
+    image: containrrr/watchtower:latest
+    container_name: unifi-watchtower
+    restart: unless-stopped
+    networks:
+      - unifi-net
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      WATCHTOWER_SCHEDULE: "${WATCHTOWER_SCHEDULE:-0 0 2 * * *}"
+      WATCHTOWER_CLEANUP: "${WATCHTOWER_CLEANUP:-true}"
+      WATCHTOWER_INCLUDE_STOPPED: "false"
+      WATCHTOWER_LABEL_ENABLE: "true"
+      WATCHTOWER_DEBUG: "false"
+    command: unifi-controller
+    labels:
+      com.centurylinklabs.watchtower: "false"
+
+networks:
+  unifi-net:
+    driver: bridge
+
+volumes:
+  unifi-data:
+    driver: local

@@ -1,22 +1,24 @@
-# Hyper-V Ubuntu UniFi Deployment
+# Hyper-V Linux VM UniFi Deployment
 
 This is the recommended deployment path for this repo:
 
-`Windows Server host -> Hyper-V -> Ubuntu Server LTS VM -> Docker Compose -> UniFi`
+`Windows Server host -> Hyper-V -> Debian 13 or Ubuntu Server LTS VM -> Docker Compose -> UniFi`
 
 ## Recommended Host Baseline
 
 This pattern is intended to stay stable across Windows Server 2012 R2 through 2022+ and future Hyper-V-capable Windows Server releases.
 
 - Hyper-V enabled on the Windows Server host
-- Ubuntu Server 26.04 LTS preferred
-- Ubuntu Server 24.04 LTS also supported
+- Debian 13.5 `amd64` netinst preferred for the automated host-driven flow
+- Debian 13.x DVD-1 also supported if you already have it locally
+- Ubuntu Server 26.04 LTS supported for the manual guest bootstrap flow
+- Ubuntu Server 24.04 LTS also supported for the manual guest bootstrap flow
 - Generation 2 VM
 - 2 vCPU minimum
 - 4 GB RAM minimum
 - 40 GB disk minimum
 - External vSwitch or equivalent LAN-connected network
-- Static DHCP reservation or another stable LAN IP strongly preferred
+- DHCP reservation or another stable LAN IP strongly preferred
 
 ## Why This Is The Recommended Standard
 
@@ -25,6 +27,44 @@ This pattern is intended to stay stable across Windows Server 2012 R2 through 20
 - Uses the largest container ecosystem: Linux containers
 - Simplifies backup, migration, and troubleshooting
 - Maps cleanly to future moves to Proxmox, VMware, cloud, or bare-metal Linux
+
+## Debian 13 Automated Hyper-V Deployment
+
+Run the host-side provisioning workflow from an elevated PowerShell session on the Hyper-V host:
+
+```powershell
+.\hyperv\New-HyperVDebianUniFi.ps1 `
+  -VMName unifi-01 `
+  -SwitchName LAN `
+  -IsoPath C:\path\debian-13.5.0-amd64-netinst.iso `
+  -DhcpReservedIp 192.168.1.50 `
+  -SshPublicKeyPath $HOME\.ssh\id_ed25519.pub
+```
+
+The script:
+
+- verifies elevation, Hyper-V cmdlets, the vSwitch, the ISO path, and the SSH public key path
+- generates a per-VM Debian preseed bundle in a temporary host workspace
+- starts a lightweight HTTP server on the Hyper-V host for the generated provisioning files
+- creates a Generation 2 VM with 2 vCPU, 4 GB startup RAM, and a 60 GB VHDX by default
+- enables Secure Boot with the `MicrosoftUEFICertificateAuthority` template
+- prints the one-time Debian installer boot line you must paste at the installer screen
+- flips the next boot device back to the VM disk after the initial install boot
+
+At the Debian installer boot menu, paste the exact boot line printed by the script:
+
+```text
+auto=true priority=critical url=http://<hyperv-host-ip>:8085/preseed.cfg
+```
+
+After that single manual installer step, the flow stays automated:
+
+- Debian installs a minimal `standard` + `ssh-server` guest over DHCP
+- the guest enables SSH key access for `unifiadmin`
+- the first-boot systemd unit clones this repo from GitHub
+- `hyperv/setup-debian-unifi.sh` stages `/opt/unifi`, installs Docker, configures `ufw`, and starts the UniFi stack
+
+If Debian does not boot with Secure Boot enabled, disable Secure Boot for that VM and retry. Microsoft currently documents Debian 12, 11, and 10 in their Hyper-V support matrix, so Debian 13 should be treated as viable but slightly more self-supported.
 
 ## Ubuntu VM Deployment
 
@@ -52,6 +92,19 @@ The script:
 - installs `unifi-stack.service` and `unifi-backup.timer`
 - starts the stack and waits for controller health
 
+## Debian Bootstrap Script
+
+The Debian guest automation eventually runs:
+
+```bash
+sudo bash hyperv/setup-debian-unifi.sh --owner-user unifiadmin
+```
+
+Optional flags:
+
+- `--controller-host <ip-or-hostname>` to seed `CONTROLLER_HOST` into `/opt/unifi/.env`
+- `--allow-docker-group` if you explicitly want non-root Docker access for the owner user
+
 ## Runtime Layout
 
 After setup, the VM uses:
@@ -63,7 +116,7 @@ After setup, the VM uses:
 - `/opt/unifi/backups`
 - `/opt/unifi/scripts`
 
-The checked-in repo assets are the source of truth. Re-running the setup script refreshes the staged Compose, `manage.sh`, and `scripts/` files while preserving operator edits in `/opt/unifi/.env`.
+The checked-in repo assets are the source of truth. Re-running either Linux guest setup script refreshes the staged Compose, `manage.sh`, and `scripts/` files while preserving operator edits in `/opt/unifi/.env`.
 
 ## Firewall And Ports
 
@@ -102,4 +155,6 @@ sudo ./manage.sh update
 
 - Reverse proxy integration is intentionally out of scope here. The stack publishes UniFi ports directly.
 - Watchtower remains part of the staged Compose stack, so image monitoring behavior matches the checked-in repo config.
+- The Debian host automation leaves the temporary provisioning server running until you stop it. The script prints the `Stop-Process` and `Remove-NetFirewallRule` cleanup commands.
+- DHCP reservation is the recommended stable-address strategy for Debian on Hyper-V here. This workflow does not rely on Hyper-V static IP injection.
 - If you use `--allow-docker-group`, log out and back in before running Docker commands without `sudo`.

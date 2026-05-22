@@ -1,6 +1,6 @@
 # Configuration
 
-Docker Compose reads values from `.env` in the working directory. The same settings apply when you run from the repo root or from `/opt/unifi` inside the Ubuntu VM.
+Docker Compose reads values from `.env` in the working directory. The same settings apply when you run from the repo root or from `/opt/unifi` inside the Debian or Ubuntu VM.
 
 ## Core Settings
 
@@ -36,7 +36,7 @@ The shared `docker-compose.yml` uses bind mounts relative to the working directo
 
 Recommended runtime layout:
 
-- Hyper-V Ubuntu VM: `/opt/unifi/{docker-compose.yml,.env,manage.sh,data,backups,scripts}`
+- Hyper-V Debian or Ubuntu VM: `/opt/unifi/{docker-compose.yml,.env,manage.sh,data,backups,scripts}`
 - Windows alternate workflow: repo root working copy
 
 Backups remain local-only unless you configure optional cloud sync values.
@@ -52,7 +52,7 @@ This stack publishes UniFi ports directly from the controller container:
 - `1900/udp`
 - `6789/tcp`
 
-For Hyper-V deployments, allow those ports on the Ubuntu VM firewall and any upstream network controls. For Windows deployments, allow them through Windows Firewall or upstream LAN controls as needed.
+For Hyper-V deployments, allow those ports on the Debian or Ubuntu VM firewall and any upstream network controls. For Windows deployments, allow them through Windows Firewall or upstream LAN controls as needed.
 
 Reverse proxy integration is out of scope for this repo right now. The stack expects direct access to the UniFi ports above.
 

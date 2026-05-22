@@ -4,12 +4,28 @@
 
 - [ ] Windows Server host has Hyper-V enabled.
 - [ ] VM uses Generation 2 firmware.
-- [ ] Ubuntu Server LTS guest is installed.
+- [ ] Debian 13.x or Ubuntu Server LTS guest media is available.
 - [ ] VM uses an external vSwitch or equivalent LAN-connected network.
 - [ ] VM has a stable LAN IP or DHCP reservation.
 - [ ] VM sizing is at least 2 vCPU, 4 GB RAM, and 40 GB disk.
 
-## Hyper-V Ubuntu Deployment
+## Hyper-V Debian 13 Automated Deployment
+
+- [ ] Debian `13.5` `amd64` netinst ISO is preferred for the automated flow.
+- [ ] Run `.\hyperv\New-HyperVDebianUniFi.ps1` from an elevated PowerShell session on the Hyper-V host.
+- [ ] Paste the printed Debian installer boot line once at the installer boot screen.
+- [ ] Confirm the VM receives a DHCP lease or reserved DHCP IP.
+- [ ] Confirm SSH key login works for `unifiadmin`.
+- [ ] Confirm `/opt/unifi` contains `docker-compose.yml`, `.env`, `manage.sh`, `data/`, `backups/`, and `scripts/`.
+- [ ] Confirm service status with `sudo systemctl status unifi-stack`.
+- [ ] Confirm the backup timer is enabled with `sudo systemctl status unifi-backup.timer`.
+- [ ] Wait 60-90 seconds for the controller to boot.
+- [ ] Open `https://<vm-lan-ip>:8443`.
+- [ ] Accept the certificate warning and finish the UniFi setup wizard.
+- [ ] In UniFi, enable `Override Inform Host` and set it to the VM's LAN IP or hostname.
+- [ ] Confirm the published UniFi ports are allowed through `ufw` and any upstream network controls.
+
+## Hyper-V Ubuntu Manual Deployment
 
 - [ ] Repo is available inside the Ubuntu VM.
 - [ ] Run `sudo bash hyperv/setup-ubuntu-unifi.sh`.

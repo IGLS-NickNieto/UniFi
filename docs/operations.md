@@ -1,6 +1,6 @@
 # Operations
 
-Use `manage.sh` from the repo root on Windows/Linux, or from `/opt/unifi` inside the Ubuntu VM after running the Hyper-V bootstrap script.
+Use `manage.sh` from the repo root on Windows/Linux, or from `/opt/unifi` inside the Debian or Ubuntu VM after running the Hyper-V bootstrap script.
 
 ## Core Commands
 
@@ -37,9 +37,9 @@ Use `manage.sh` from the repo root on Windows/Linux, or from `/opt/unifi` inside
 - `cleanup` prunes unused Docker resources and removes local backups older than `BACKUP_RETENTION_DAYS`.
 - Watchtower also watches the controller image using the schedule defined in `.env`.
 
-## Hyper-V Ubuntu VM Workflow
+## Hyper-V Linux VM Workflow
 
-After `sudo bash hyperv/setup-ubuntu-unifi.sh`, the runtime lives in `/opt/unifi`:
+After `sudo bash hyperv/setup-debian-unifi.sh` or `sudo bash hyperv/setup-ubuntu-unifi.sh`, the runtime lives in `/opt/unifi`:
 
 ```bash
 cd /opt/unifi
@@ -86,7 +86,7 @@ Common checks:
 
 ## Firewall And LAN Checks
 
-- Hyper-V Ubuntu VM: verify `ufw`, upstream firewall rules, and VLAN policy allow the published UniFi ports to the VM.
+- Hyper-V Debian or Ubuntu VM: verify `ufw`, upstream firewall rules, and VLAN policy allow the published UniFi ports to the VM.
 - Windows alternate workflow: verify Windows Firewall and any upstream network policy allow the same ports to the Windows host.
 - Use a LAN-reachable hostname or IP for the controller, not `localhost`, when you want APs or other devices on the network to adopt and reconnect reliably.
 

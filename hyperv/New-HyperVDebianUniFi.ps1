@@ -113,7 +113,13 @@ function Assert-SupportedHostEdition {
 function Assert-SupportedSwitch {
     param([string]$Name)
 
-    $switch = Get-VMSwitch -Name $Name -ErrorAction Stop
+    try {
+        $switch = Get-VMSwitch -Name $Name -ErrorAction Stop
+    }
+    catch {
+        Fail "Hyper-V could not find a virtual switch named '$Name'. Run Get-VMSwitch in an elevated PowerShell session and pass the name of an External vSwitch, not the VM name."
+    }
+
     if ($switch.SwitchType -ne 'External') {
         Fail "The UniFi VM requires a LAN-connected External vSwitch. '$Name' is '$($switch.SwitchType)'. On Windows Pro, create or choose an External switch instead of the Hyper-V Default Switch."
     }
@@ -262,6 +268,25 @@ function Render-Template {
     return $content
 }
 
+function Write-Utf8NoBomFile {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Path,
+
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyString()]
+        [string]$Content
+    )
+
+    $directory = Split-Path -Parent $Path
+    if (-not [string]::IsNullOrWhiteSpace($directory) -and -not (Test-Path -LiteralPath $directory)) {
+        $null = New-Item -ItemType Directory -Path $directory -Force
+    }
+
+    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText($Path, $Content, $utf8NoBom)
+}
+
 function New-ProvisioningWorkspace {
     param([string]$Name)
 
@@ -364,7 +389,7 @@ finally {
 }
 '@
 
-    Set-Content -LiteralPath $ScriptPath -Value $scriptContent -Encoding UTF8NoBOM
+    Write-Utf8NoBomFile -Path $ScriptPath -Content $scriptContent
 }
 
 function Start-ProvisioningServer {
@@ -421,10 +446,10 @@ function New-ProvisioningFiles {
         $templatePath = Join-Path $TemplateRoot $files[$outputFile]
         $rendered = Render-Template -TemplatePath $templatePath -Tokens $Tokens
         $outputPath = Join-Path $Workspace $outputFile
-        Set-Content -LiteralPath $outputPath -Value $rendered -Encoding UTF8NoBOM
+        Write-Utf8NoBomFile -Path $outputPath -Content $rendered
     }
 
-    Set-Content -LiteralPath (Join-Path $Workspace 'authorized_keys') -Value $AuthorizedKeysContent.Trim() -Encoding UTF8NoBOM
+    Write-Utf8NoBomFile -Path (Join-Path $Workspace 'authorized_keys') -Content $AuthorizedKeysContent.Trim()
 }
 
 function New-HyperVVm {

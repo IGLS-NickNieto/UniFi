@@ -10,8 +10,9 @@ echo ===========================================================================
 echo                  UniFi Windows Batch Scripts - HELP
 echo ============================================================================
 echo.
-echo This folder contains the Windows-first controls for your UniFi stack.
+echo This folder contains the Windows controls for your UniFi stack.
 echo You can double-click any .bat file from File Explorer.
+echo The recommended long-term server pattern is Hyper-V ^> Ubuntu Server LTS ^> Docker Compose.
 echo.
 echo ============================================================================
 echo                          AVAILABLE SCRIPTS

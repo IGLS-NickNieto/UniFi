@@ -1,6 +1,6 @@
 # Configuration
 
-Docker Compose automatically reads values from `.env` in the project root.
+Docker Compose reads values from `.env` in the working directory. The same settings apply when you run from the repo root or from `/opt/unifi` inside the Ubuntu VM.
 
 ## Core Settings
 
@@ -10,27 +10,53 @@ PUID=1000
 PGID=1000
 MEM_LIMIT=1024
 MEM_STARTUP=1024
+BACKUP_RETENTION_DAYS=30
 CONTROLLER_HOST=
 WATCHTOWER_SCHEDULE=0 0 2 * * *
 WATCHTOWER_CLEANUP=true
 ```
 
 - `TZ`: timezone used by the controller and backup container.
-- `PUID` and `PGID`: file ownership values used by the LinuxServer containers.
+- `PUID` and `PGID`: file ownership used by the LinuxServer containers.
 - `MEM_LIMIT` and `MEM_STARTUP`: Java memory settings for the UniFi controller, in MB.
-- `CONTROLLER_HOST`: optional manual override for the LAN IP or hostname APs should use for adoption. Leave it unset to auto-detect the Windows host LAN IPv4 that the host-networked controller should advertise.
+- `BACKUP_RETENTION_DAYS`: local backup retention window used by the backup container and cleanup helpers.
+- `CONTROLLER_HOST`: optional manual override for the LAN IP or hostname APs should use for adoption. Leave it unset to use platform-specific detection.
 - `WATCHTOWER_SCHEDULE`: Watchtower cron schedule.
 - `WATCHTOWER_CLEANUP`: set to `true` to remove old images after updates.
 
-## Networking Mode
+## Storage Layout
 
-The root `docker-compose.yml` runs `unifi-controller` with `network_mode: host` so AP discovery traffic reaches the controller as a host-level service instead of relying on bridged port publishing.
+The shared `docker-compose.yml` uses bind mounts relative to the working directory:
 
-On Docker Desktop for Windows, enable `Settings` -> `Resources` -> `Network` -> `Enable host networking` before starting the stack.
+```text
+./data     -> /config
+./backups  -> /backups
+./scripts  -> /scripts
+```
+
+Recommended runtime layout:
+
+- Hyper-V Ubuntu VM: `/opt/unifi/{docker-compose.yml,.env,manage.sh,data,backups,scripts}`
+- Windows alternate workflow: repo root working copy
+
+Backups remain local-only unless you configure optional cloud sync values.
+
+## Networking
+
+This stack publishes UniFi ports directly from the controller container:
+
+- `3478/udp`
+- `10001/udp`
+- `8080/tcp`
+- `8443/tcp`
+- `1900/udp`
+- `6789/tcp`
+
+For Hyper-V deployments, allow those ports on the Ubuntu VM firewall and any upstream network controls. For Windows deployments, allow them through Windows Firewall or upstream LAN controls as needed.
+
+Reverse proxy integration is out of scope for this repo right now. The stack expects direct access to the UniFi ports above.
 
 ## Optional Cloud Backup Settings
-
-These values are only needed if you want the backup container to sync backup files to cloud storage.
 
 ### AWS S3
 

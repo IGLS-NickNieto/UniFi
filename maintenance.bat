@@ -119,7 +119,7 @@ echo ====================================================================
 echo.
 docker system df
 echo.
-echo UniFi Data Volume:
+echo UniFi Data Directory:
 docker compose exec -T unifi-controller du -sh /config 2> nul || echo (Unable to determine)
 echo.
 echo Backup Directory:

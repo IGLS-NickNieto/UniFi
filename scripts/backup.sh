@@ -7,7 +7,7 @@ set -e
 
 BACKUP_DIR="/backups"
 CONFIG_DIR="/config"
-BACKUP_RETENTION_DAYS=30
+BACKUP_RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-30}"
 TIMESTAMP=$(date +%Y%m%d_%H%M%S)
 BACKUP_FILE="${BACKUP_DIR}/unifi-backup-${TIMESTAMP}.tar.gz"
 

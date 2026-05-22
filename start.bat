@@ -28,10 +28,6 @@ if errorlevel 1 (
 echo [OK] Docker is running
 echo.
 
-echo [INFO] UniFi AP discovery works best with Docker Desktop host networking enabled.
-echo [INFO] Docker Desktop: Settings ^> Resources ^> Network ^> Enable host networking
-echo.
-
 echo Starting UniFi services...
 docker compose up -d
 if errorlevel 1 (

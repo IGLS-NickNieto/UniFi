@@ -31,7 +31,7 @@ echo 2. List backups
 echo 3. Restore latest backup
 echo 4. Restore specific backup
 echo 5. View backup log
-echo 6. Clean old backups (older than 30 days)
+echo 6. Clean old backups (uses BACKUP_RETENTION_DAYS from .env)
 echo 7. Return to menu
 echo.
 set /p choice="Select option (1-7): "
@@ -206,7 +206,8 @@ goto :show_menu
 :cleanup_backups
 cls
 echo.
-echo Backup files older than 30 days will be deleted.
+call :resolve_retention_days
+echo Backup files older than !BACKUP_RETENTION_DAYS! days will be deleted.
 echo.
 set /p confirm="Continue? (y/n): "
 if /i not "!confirm!"=="y" (
@@ -218,7 +219,7 @@ if /i not "!confirm!"=="y" (
 
 echo.
 echo Cleaning up old backups...
-powershell -NoProfile -Command "Get-ChildItem -Path 'backups' -Filter 'unifi-backup-*.tar.gz' -File -ErrorAction SilentlyContinue | Where-Object {$_.LastWriteTime -lt (Get-Date).AddDays(-30)} | Remove-Item -Force"
+powershell -NoProfile -Command "$days = [int]'!BACKUP_RETENTION_DAYS!'; Get-ChildItem -Path 'backups' -Filter 'unifi-backup-*.tar.gz' -File -ErrorAction SilentlyContinue | Where-Object {$_.LastWriteTime -lt (Get-Date).AddDays(-$days)} | Remove-Item -Force"
 if errorlevel 1 (
     echo [WARNING] Cleanup may have had issues
 ) else (
@@ -227,6 +228,13 @@ if errorlevel 1 (
 echo.
 pause
 goto :show_menu
+
+:resolve_retention_days
+set "BACKUP_RETENTION_DAYS=30"
+for /f "usebackq delims=" %%a in (`powershell -NoProfile -Command "$path = Join-Path '%SCRIPT_DIR%' '.env'; if (Test-Path $path) { $match = Get-Content $path | Where-Object { $_ -match '^[ ]*BACKUP_RETENTION_DAYS=' } | Select-Object -First 1; if ($match) { ($match -split '=', 2)[1].Trim() } }"`) do (
+    if not "%%a"=="" set "BACKUP_RETENTION_DAYS=%%a"
+)
+exit /b 0
 
 :invalid_choice
 echo.

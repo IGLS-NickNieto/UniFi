@@ -1,13 +1,13 @@
 # Windows Workflow
 
-This project is optimized for running from File Explorer with the included batch files.
+This repo still supports running the stack from the repo root with Docker Desktop on Windows. This is the alternate workflow, not the recommended long-term server pattern.
 
 ## Start Here
 
-- Enable Docker Desktop host networking first: `Settings` -> `Resources` -> `Network` -> `Enable host networking`.
-- `menu.bat` opens the main menu for the full workflow.
-- `start.bat` starts the stack directly.
-- `status.bat` shows service health, ports, and backup summary.
+- Start Docker Desktop.
+- Run `menu.bat` for the guided workflow, or `start.bat` to start the stack directly.
+- Wait 60-90 seconds for the controller to finish booting.
+- Use `status.bat` to review service health, ports, and backup status.
 
 ## Batch Scripts
 
@@ -16,7 +16,7 @@ This project is optimized for running from File Explorer with the included batch
 - `stop.bat`: stops the running UniFi services.
 - `status.bat`: checks service health, Docker resource information, and recent backups.
 - `logs.bat`: follows controller, backup, Watchtower, or combined logs.
-- `backup.bat`: create a backup, list backups, restore the latest backup, restore a specific backup, or clean old backups.
+- `backup.bat`: create a backup, list backups, restore the latest backup, restore a specific backup, or clean old backups using `BACKUP_RETENTION_DAYS`.
 - `maintenance.bat`: dry-run pull checks, image pulls, cleanup, and disk usage review.
 - `HELP.bat`: quick help and doc index.
 
@@ -32,8 +32,7 @@ This project is optimized for running from File Explorer with the included batch
 ## Notes
 
 - The first browser visit will show a certificate warning. That is expected.
-- The root controller service uses Docker host networking so AP discovery sees the controller on the Windows host network directly.
 - AP adoption needs the controller to advertise a LAN-reachable host, not `localhost`.
 - If the wrong LAN IP is detected, set `CONTROLLER_HOST` in `.env` and rerun the scripts.
 - `backup.bat` and `maintenance.bat` require Docker Desktop to be running.
-- The batch workflow is the primary path; `manage.sh` remains available if you want CLI control.
+- The Hyper-V Ubuntu VM pattern in [`hyperv/README.md`](../hyperv/README.md) is the recommended server deployment model.

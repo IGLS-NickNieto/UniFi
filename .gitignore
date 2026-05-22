@@ -1,5 +1,5 @@
 /docs/archive*
-/hyperv*
 /backups*
+/data*
 .env
 *.iso

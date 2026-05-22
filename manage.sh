@@ -69,8 +69,36 @@ to_windows_path() {
 CONTROLLER_HOST_VALUE=""
 CONTROLLER_HOST_WARNING=""
 
+detect_primary_ipv4() {
+    ip -4 route get 1.1.1.1 2>/dev/null | awk '
+        {
+            for (i = 1; i <= NF; i++) {
+                if ($i == "src") {
+                    print $(i + 1)
+                    exit
+                }
+            }
+        }
+    '
+}
+
+is_windows_shell() {
+    case "$(uname -s 2>/dev/null || echo unknown)" in
+        CYGWIN*|MINGW*|MSYS*)
+            return 0
+            ;;
+    esac
+
+    if command -v powershell.exe >/dev/null 2>&1; then
+        return 0
+    fi
+
+    return 1
+}
+
 resolve_controller_host() {
     local configured_host
+    local detected_host
     local powershell_bin
     local helper_script
     local helper_script_path
@@ -86,30 +114,41 @@ resolve_controller_host() {
     fi
 
     helper_script="${SCRIPTS_DIR}/detect-controller-host.ps1"
-    if [ ! -f "${helper_script}" ]; then
-        CONTROLLER_HOST_WARNING="Detection helper not found at ${helper_script}. Set CONTROLLER_HOST in .env."
-        return 1
+    if is_windows_shell; then
+        if [ ! -f "${helper_script}" ]; then
+            CONTROLLER_HOST_WARNING="Detection helper not found at ${helper_script}. Set CONTROLLER_HOST in .env."
+            return 1
+        fi
+
+        if command -v powershell.exe >/dev/null 2>&1; then
+            powershell_bin="powershell.exe"
+        elif command -v powershell >/dev/null 2>&1; then
+            powershell_bin="powershell"
+        else
+            CONTROLLER_HOST_WARNING="Unable to auto-detect the Windows LAN host here. Set CONTROLLER_HOST in .env."
+            return 1
+        fi
+
+        helper_script_path="$(to_windows_path "${helper_script}")"
+        env_file_path="$(to_windows_path "${ENV_FILE}")"
+        CONTROLLER_HOST_VALUE="$("${powershell_bin}" -NoProfile -ExecutionPolicy Bypass -File "${helper_script_path}" -EnvFile "${env_file_path}" 2>/dev/null || true)"
+
+        if [ -z "${CONTROLLER_HOST_VALUE}" ]; then
+            CONTROLLER_HOST_WARNING="Unable to auto-detect the Windows LAN host here. Set CONTROLLER_HOST in .env."
+            return 1
+        fi
+
+        return 0
     fi
 
-    if command -v powershell.exe >/dev/null 2>&1; then
-        powershell_bin="powershell.exe"
-    elif command -v powershell >/dev/null 2>&1; then
-        powershell_bin="powershell"
-    else
-        CONTROLLER_HOST_WARNING="Unable to auto-detect the Windows LAN host here. Set CONTROLLER_HOST in .env."
-        return 1
+    detected_host="$(detect_primary_ipv4)"
+    if [ -n "${detected_host}" ]; then
+        CONTROLLER_HOST_VALUE="${detected_host}"
+        return 0
     fi
 
-    helper_script_path="$(to_windows_path "${helper_script}")"
-    env_file_path="$(to_windows_path "${ENV_FILE}")"
-    CONTROLLER_HOST_VALUE="$("${powershell_bin}" -NoProfile -ExecutionPolicy Bypass -File "${helper_script_path}" -EnvFile "${env_file_path}" 2>/dev/null || true)"
-
-    if [ -z "${CONTROLLER_HOST_VALUE}" ]; then
-        CONTROLLER_HOST_WARNING="Unable to auto-detect the Windows LAN host here. Set CONTROLLER_HOST in .env."
-        return 1
-    fi
-
-    return 0
+    CONTROLLER_HOST_WARNING="Unable to auto-detect the Linux VM LAN host here. Set CONTROLLER_HOST in .env."
+    return 1
 }
 
 print_access_info() {
@@ -284,12 +323,17 @@ update() {
 
 # Clean up old images and backups
 cleanup() {
+    local retention_days
+
     log_info "Cleaning up Docker resources..."
     docker system prune -f
     log_success "Docker cleanup completed"
 
-    log_info "Rotating old backups (keeping last 30 days)..."
-    find "${BACKUPS_DIR}" -name "unifi-backup-*.tar.gz" -type f -mtime +30 -delete 2>/dev/null || true
+    retention_days="$(read_env_value "BACKUP_RETENTION_DAYS")"
+    retention_days="${retention_days:-30}"
+
+    log_info "Rotating old backups (keeping last ${retention_days} days)..."
+    find "${BACKUPS_DIR}" -name "unifi-backup-*.tar.gz" -type f -mtime +"${retention_days}" -delete 2>/dev/null || true
     log_success "Backup rotation completed"
 }
 

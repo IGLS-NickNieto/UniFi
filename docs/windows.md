@@ -35,4 +35,4 @@ This repo still supports running the stack from the repo root with Docker Deskto
 - AP adoption needs the controller to advertise a LAN-reachable host, not `localhost`.
 - If the wrong LAN IP is detected, set `CONTROLLER_HOST` in `.env` and rerun the scripts.
 - `backup.bat` and `maintenance.bat` require Docker Desktop to be running.
-- The Hyper-V Debian or Ubuntu VM pattern in [`hyperv/README.md`](../hyperv/README.md) is the recommended server deployment model.
+- The Hyper-V Debian or Ubuntu VM pattern in [`hyperv/README.md`](../hyperv/README.md) is the recommended VM-based deployment model on Windows Server and supported Windows Pro/Enterprise/Education hosts.

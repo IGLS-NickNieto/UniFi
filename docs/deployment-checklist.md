@@ -2,12 +2,13 @@
 
 ## Hyper-V Host Baseline
 
-- [ ] Windows Server host has Hyper-V enabled.
+- [ ] Windows Server, Windows 10 Pro/Enterprise/Education, or Windows 11 Pro/Enterprise/Education host has Hyper-V enabled.
 - [ ] VM uses Generation 2 firmware.
 - [ ] Debian 13.x or Ubuntu Server LTS guest media is available.
-- [ ] VM uses an external vSwitch or equivalent LAN-connected network.
+- [ ] VM uses an External Hyper-V vSwitch or equivalent LAN-connected network.
 - [ ] VM has a stable LAN IP or DHCP reservation.
 - [ ] VM sizing is at least 2 vCPU, 4 GB RAM, and 40 GB disk.
+- [ ] If the host is Windows Pro or another client edition, do not use the Hyper-V `Default Switch`.
 
 ## Hyper-V Debian 13 Automated Deployment
 

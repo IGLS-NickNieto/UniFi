@@ -2,13 +2,14 @@
 
 This is the recommended deployment path for this repo:
 
-`Windows Server host -> Hyper-V -> Debian 13 or Ubuntu Server LTS VM -> Docker Compose -> UniFi`
+`Windows Server or Windows Pro/Enterprise/Education host -> Hyper-V -> Debian 13 or Ubuntu Server LTS VM -> Docker Compose -> UniFi`
 
 ## Recommended Host Baseline
 
-This pattern is intended to stay stable across Windows Server 2012 R2 through 2022+ and future Hyper-V-capable Windows Server releases.
+This pattern is intended to stay stable across current Hyper-V-capable Windows Server releases and supported Windows client editions that include Hyper-V.
 
-- Hyper-V enabled on the Windows Server host
+- Hyper-V enabled on the Windows host
+- Supported host editions: Windows Server, Windows 10 Pro/Enterprise/Education, Windows 11 Pro/Enterprise/Education
 - Debian 13.5 `amd64` netinst preferred for the automated host-driven flow
 - Debian 13.x DVD-1 also supported if you already have it locally
 - Ubuntu Server 26.04 LTS supported for the manual guest bootstrap flow
@@ -22,7 +23,7 @@ This pattern is intended to stay stable across Windows Server 2012 R2 through 20
 
 ## Why This Is The Recommended Standard
 
-- Keeps Windows Server focused on virtualization only
+- Keeps the Windows host focused on virtualization only
 - Avoids Windows container compatibility constraints
 - Uses the largest container ecosystem: Linux containers
 - Simplifies backup, migration, and troubleshooting
@@ -44,12 +45,19 @@ Run the host-side provisioning workflow from an elevated PowerShell session on t
 The script:
 
 - verifies elevation, Hyper-V cmdlets, the vSwitch, the ISO path, and the SSH public key path
+- verifies the host is Windows Server or a supported Windows client edition with Hyper-V available
 - generates a per-VM Debian preseed bundle in a temporary host workspace
 - starts a lightweight HTTP server on the Hyper-V host for the generated provisioning files
 - creates a Generation 2 VM with 2 vCPU, 4 GB startup RAM, and a 60 GB VHDX by default
 - enables Secure Boot with the `MicrosoftUEFICertificateAuthority` template
 - prints the one-time Debian installer boot line you must paste at the installer screen
 - flips the next boot device back to the VM disk after the initial install boot
+
+For Windows Pro and other client Hyper-V hosts:
+
+- use an External vSwitch, not the Hyper-V `Default Switch`
+- run the PowerShell host script from an elevated session
+- keep the host awake until Debian install and first-boot automation complete
 
 At the Debian installer boot menu, paste the exact boot line printed by the script:
 
@@ -157,4 +165,5 @@ sudo ./manage.sh update
 - Watchtower remains part of the staged Compose stack, so image monitoring behavior matches the checked-in repo config.
 - The Debian host automation leaves the temporary provisioning server running until you stop it. The script prints the `Stop-Process` and `Remove-NetFirewallRule` cleanup commands.
 - DHCP reservation is the recommended stable-address strategy for Debian on Hyper-V here. This workflow does not rely on Hyper-V static IP injection.
+- The host automation now rejects non-External switches so the controller VM does not end up behind the client Hyper-V NAT-only `Default Switch`.
 - If you use `--allow-docker-group`, log out and back in before running Docker commands without `sudo`.

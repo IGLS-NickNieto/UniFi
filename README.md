@@ -2,7 +2,7 @@
 
 Recommended deployment path:
 
-`Windows Server host -> Hyper-V -> Debian 13 or Ubuntu Server LTS VM -> Docker Engine -> Docker Compose -> UniFi`
+`Windows Server or Windows Pro/Enterprise/Education host -> Hyper-V -> Debian 13 or Ubuntu Server LTS VM -> Docker Engine -> Docker Compose -> UniFi`
 
 This repo keeps the checked-in Docker assets as the source of truth for all supported workflows:
 
@@ -14,7 +14,7 @@ The stack publishes UniFi ports directly, uses bind-mounted `data/` and `backups
 
 ## Recommended Hyper-V Workflow
 
-1. Prepare a Windows Server host with Hyper-V enabled.
+1. Prepare a Windows Server host or Windows 10/11 Pro, Enterprise, or Education host with Hyper-V enabled.
 2. Prefer a DHCP reservation for the future controller VM IP.
 3. Run the Hyper-V host automation:
 
@@ -46,6 +46,8 @@ If you want to keep everything on a Windows workstation or non-server host, the 
 4. Open the printed controller URL or `https://localhost:8443` as a browser-only fallback.
 
 Windows remains supported, but the Hyper-V Linux VM pattern is the recommended long-term standard.
+
+On Windows Pro and other client editions, use an External Hyper-V vSwitch for this deployment. The Hyper-V `Default Switch` is NAT-based and is not suitable for a LAN-reachable UniFi controller VM.
 
 ## Runtime Layout
 

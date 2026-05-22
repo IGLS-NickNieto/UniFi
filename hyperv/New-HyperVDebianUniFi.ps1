@@ -83,6 +83,44 @@ function Assert-HyperVCmdlets {
     }
 }
 
+function Get-HostPlatformInfo {
+    $osKey = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+    $productName = (Get-ItemProperty -Path $osKey -Name ProductName -ErrorAction Stop).ProductName
+    $editionId = (Get-ItemProperty -Path $osKey -Name EditionID -ErrorAction Stop).EditionID
+
+    [pscustomobject]@{
+        ProductName = [string]$productName
+        EditionId = [string]$editionId
+        IsServer = $productName -match 'Windows Server'
+    }
+}
+
+function Assert-SupportedHostEdition {
+    $platform = Get-HostPlatformInfo
+
+    if ($platform.IsServer) {
+        return $platform
+    }
+
+    $supportedClientEditions = @('Professional', 'ProfessionalWorkstation', 'Enterprise', 'Education')
+    if ($supportedClientEditions -contains $platform.EditionId) {
+        return $platform
+    }
+
+    Fail "Unsupported Windows edition for Hyper-V host automation: $($platform.ProductName). Use Windows 10/11 Pro, Enterprise, Education, or Windows Server with Hyper-V enabled."
+}
+
+function Assert-SupportedSwitch {
+    param([string]$Name)
+
+    $switch = Get-VMSwitch -Name $Name -ErrorAction Stop
+    if ($switch.SwitchType -ne 'External') {
+        Fail "The UniFi VM requires a LAN-connected External vSwitch. '$Name' is '$($switch.SwitchType)'. On Windows Pro, create or choose an External switch instead of the Hyper-V Default Switch."
+    }
+
+    return $switch
+}
+
 function Get-RepoOriginUrl {
     if (-not [string]::IsNullOrWhiteSpace($script:RepoUrl)) {
         return $RepoUrl
@@ -404,7 +442,7 @@ function New-HyperVVm {
         Fail "A VM named '$Name' already exists."
     }
 
-    $null = Get-VMSwitch -Name $Switch -ErrorAction Stop
+    $null = Assert-SupportedSwitch -Name $Switch
 
     $vmDirectory = Join-Path $VirtualMachinePath $Name
     $vhdPath = Join-Path $vmDirectory ("{0}.vhdx" -f $Name)
@@ -437,6 +475,7 @@ function New-HyperVVm {
 }
 
 Assert-Administrator
+$hostPlatform = Assert-SupportedHostEdition
 Assert-HyperVCmdlets
 
 $resolvedIsoPath = (Resolve-Path -LiteralPath $IsoPath).Path
@@ -502,6 +541,9 @@ $dvdFallback = "Set-VMFirmware -VMName '{0}' -EnableSecureBoot Off -FirstBootDev
 
 Write-Host ''
 Write-Ok "VM '$VMName' created and started."
+Write-Host ''
+Write-Host ("Host platform: {0}" -f $hostPlatform.ProductName)
+Write-Host ("vSwitch: {0} (External)" -f $SwitchName)
 Write-Host ''
 Write-Host 'Debian installer manual step:'
 Write-Host $bootLine -ForegroundColor Yellow

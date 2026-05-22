@@ -27,8 +27,7 @@ The active controller service uses Docker host networking so UniFi AP discovery 
 - [`docs/configuration.md`](docs/configuration.md) for supported `.env` settings.
 - [`docs/deployment-checklist.md`](docs/deployment-checklist.md) for deployment and restore verification.
 
-Archived legacy docs are preserved in `docs/archive/pre-streamline/`.
-The May 21, 2026 troubleshooting and report bundle is archived in `docs/archive/2026-05-21-root-troubleshooting/`; see that folder's `00_MANIFEST.md` for context and file inventory.
+Archived legacy docs are preserved in `docs/archive/`.
 
 ## CLI Fallback
 

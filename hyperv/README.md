@@ -38,7 +38,7 @@ Run the host-side provisioning workflow from an elevated PowerShell session on t
   -VMName unifi-01 `
   -SwitchName LAN `
   -IsoPath C:\path\debian-13.5.0-amd64-netinst.iso `
-  -DhcpReservedIp 192.168.1.50 `
+  -DhcpReservedIp 192.0.2.50 `
   -SshPublicKeyPath $HOME\.ssh\id_ed25519.pub
 ```
 
